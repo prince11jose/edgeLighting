@@ -1,27 +1,19 @@
 package com.edgelighting.app
 
 import android.app.Notification
-import android.content.Intent
+import android.app.NotificationManager
+import android.os.Build
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.Drawable
-import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
-import androidx.core.app.NotificationCompat
 import androidx.palette.graphics.Palette
 
 class EdgeNotificationListener : NotificationListenerService() {
 
     companion object {
         private const val TAG = "EdgeNotificationListener"
-        const val ACTION_NOTIFICATION_POSTED = "com.edgelighting.app.NOTIFICATION_POSTED"
-        const val EXTRA_PACKAGE_NAME = "package_name"
-        const val EXTRA_TITLE = "title"
-        const val EXTRA_TEXT = "text"
-        const val EXTRA_COLOR = "color"
-        const val EXTRA_IMPORTANCE = "importance"
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
@@ -33,31 +25,28 @@ class EdgeNotificationListener : NotificationListenerService() {
     }
 
     private fun processNotification(sbn: StatusBarNotification) {
-        val notification = sbn.notification
+        // Only the posting app's name and the notification's colour or icon are used.
+        // The title and text are never read, kept or sent anywhere.
         val packageName = sbn.packageName
-        
-        // Skip our own notifications
         if (packageName == this.packageName) return
-        
-        // Extract notification details
-        val extras = notification.extras
-        val title = extras.getCharSequence(NotificationCompat.EXTRA_TITLE)?.toString() ?: ""
-        val text = extras.getCharSequence(NotificationCompat.EXTRA_TEXT)?.toString() ?: ""
-        
-        // Extract color from notification
-        val extractedColor = extractNotificationColor(notification, packageName)
-        
-        // Get notification importance/priority
-        val importance = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
-            sbn.notification.priority
-        } else {
-            Notification.PRIORITY_DEFAULT
-        }
-        
-        Log.d(TAG, "Notification from $packageName: $title - Color: ${Integer.toHexString(extractedColor)}")
-        
-        // Send broadcast to EdgeLightingService
-        sendNotificationBroadcast(packageName, title, text, extractedColor, importance)
+        if (!Prefs.isEnabled(this)) return
+        if (!EdgeOverlay.canDraw(this)) return
+
+        val notification = sbn.notification
+        // Skip ongoing ones (music, downloads, navigation) and group summaries,
+        // which would otherwise light up the edges over and over.
+        if (sbn.isOngoing) return
+        if (notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+
+        // Skip silent and low-importance notifications.
+        val ranking = NotificationListenerService.Ranking()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
+            currentRanking?.getRanking(sbn.key, ranking) == true &&
+            ranking.importance < NotificationManager.IMPORTANCE_DEFAULT
+        ) return
+
+        val color = extractNotificationColor(notification, packageName)
+        EdgeOverlay.show(this, color)
     }
 
     private fun extractNotificationColor(notification: Notification, packageName: String): Int {
@@ -79,6 +68,7 @@ class EdgeNotificationListener : NotificationListenerService() {
 
     private fun extractColorFromIcon(notification: Notification): Int {
         try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return Notification.COLOR_DEFAULT
             val largeIcon = notification.getLargeIcon()
             if (largeIcon != null) {
                 val drawable = largeIcon.loadDrawable(this)
@@ -125,23 +115,6 @@ class EdgeNotificationListener : NotificationListenerService() {
             packageName.contains("sms") || packageName.contains("message") -> 0xFF2196F3.toInt()
             else -> 0xFF6200EE.toInt() // Default purple
         }
-    }
-
-    private fun sendNotificationBroadcast(
-        packageName: String,
-        title: String,
-        text: String,
-        color: Int,
-        importance: Int
-    ) {
-        val intent = Intent(ACTION_NOTIFICATION_POSTED).apply {
-            putExtra(EXTRA_PACKAGE_NAME, packageName)
-            putExtra(EXTRA_TITLE, title)
-            putExtra(EXTRA_TEXT, text)
-            putExtra(EXTRA_COLOR, color)
-            putExtra(EXTRA_IMPORTANCE, importance)
-        }
-        sendBroadcast(intent)
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {

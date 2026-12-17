@@ -3,71 +3,54 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
+// Each GitHub Actions run gets a higher version code, as Google Play needs.
+def buildNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+
+// The Google Play bundle (and the release APK) is signed with the private upload key.
+// It is never committed: CI puts it in a temporary file and sets these variables.
+// Without them the release build is signed with the debug key, for testing only.
+def uploadKeystorePath = System.getenv('UPLOAD_KEYSTORE_PATH')
+def useUploadKey = System.getenv('SIGN_WITH_UPLOAD_KEY') == '1' &&
+        uploadKeystorePath != null && file(uploadKeystorePath).exists()
+
 android {
     namespace 'com.edgelighting.app'
-    compileSdkVersion 34
+    compileSdk 36
 
     defaultConfig {
-        applicationId "com.edgelighting.app"
-        minSdkVersion 21
-        targetSdkVersion 34
-        versionCode 1
-        versionName "1.0"
-        
-        // Help Play Protect understand the app
-        manifestPlaceholders = [
-            appName: "Edge Lighting"
-        ]
+        applicationId 'com.edgelighting.app'
+        minSdk 21
+        targetSdk 36
+        versionCode buildNumber
+        versionName "1.1.$buildNumber"
     }
 
     signingConfigs {
-        if (file('keystore/release.keystore').exists()) {
-            release {
-                storeFile file('keystore/release.keystore')
-                storePassword 'edgelighting2025'
-                keyAlias 'edgelighting'
-                keyPassword 'edgelighting2025'
+        if (useUploadKey) {
+            upload {
+                storeFile file(uploadKeystorePath)
+                storePassword System.getenv('UPLOAD_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('UPLOAD_KEY_ALIAS')
+                keyPassword System.getenv('UPLOAD_KEYSTORE_PASSWORD')
             }
         }
     }
 
     buildTypes {
         debug {
-            applicationIdSuffix ".debug"
-            debuggable true
-            minifyEnabled false
+            applicationIdSuffix '.debug'
         }
-        
         release {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            
-            // Only use release signing if keystore exists, otherwise use debug signing
-            if (file('keystore/release.keystore').exists()) {
-                signingConfig signingConfigs.release
-            }
-            
-            // Production optimizations
-            zipAlignEnabled true
-            debuggable false
-            jniDebuggable false
-            renderscriptDebuggable false
-            
-            // Play Protect friendly settings
-            manifestPlaceholders = [
-                appName: "Edge Lighting"
-            ]
+            signingConfig useUploadKey ? signingConfigs.upload : signingConfigs.debug
         }
     }
-    
+
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
-    }
-    
-    kotlinOptions {
-        jvmTarget = '1.8'
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 
     buildFeatures {
@@ -75,16 +58,18 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
 dependencies {
-    implementation 'androidx.core:core-ktx:1.12.0'
-    implementation 'androidx.appcompat:appcompat:1.6.1'
-    implementation 'com.google.android.material:material:1.11.0'
-    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
-    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.7.0'
-    implementation 'androidx.lifecycle:lifecycle-service:2.7.0'
+    implementation 'androidx.core:core-ktx:1.15.0'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'com.google.android.material:material:1.12.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.0'
     implementation 'androidx.palette:palette-ktx:1.0.0'
-    
+
     testImplementation 'junit:junit:4.13.2'
-    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
-    androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
 }

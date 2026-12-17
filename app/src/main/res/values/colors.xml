@@ -15,4 +15,5 @@
     <color name="edge_orange">#FFFF9800</color>
     <color name="edge_purple">#FF9C27B0</color>
     <color name="edge_cyan">#FF00BCD4</color>
+    <color name="ic_launcher_background">#FF0E1222</color>
 </resources>
