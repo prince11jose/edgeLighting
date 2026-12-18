@@ -13,12 +13,11 @@ def uploadKeystorePath = System.getenv('UPLOAD_KEYSTORE_PATH')
 def useUploadKey = System.getenv('SIGN_WITH_UPLOAD_KEY') == '1' &&
         uploadKeystorePath != null && file(uploadKeystorePath).exists()
 
-// Google AdMob IDs. Until Edge Lighting has its own AdMob app and banner unit, every build uses
-// Google's sample test IDs. Once the real IDs are filled in here, only the Google Play bundle,
-// signed with the upload key, shows live ads; APKs installed by hand keep showing test ads, so
-// testing on your own phone never counts as clicks on your own ads.
-def liveAdmobAppId = ''
-def liveBannerId = ''
+// Google AdMob IDs. The live IDs are Edge Lighting's own AdMob app and banner unit. Only the
+// Google Play bundle, signed with the upload key, shows live ads; APKs installed by hand keep
+// showing Google's sample test ads, so testing on your own phone never counts as clicks on your own ads.
+def liveAdmobAppId = 'ca-app-pub-9072092064323413~3533505458'
+def liveBannerId = 'ca-app-pub-9072092064323413/2830797871'
 def testAdmobAppId = 'ca-app-pub-3940256099942544~3347511713'
 def testBannerId = 'ca-app-pub-3940256099942544/9214589741'
 def liveAds = useUploadKey && liveAdmobAppId && liveBannerId
