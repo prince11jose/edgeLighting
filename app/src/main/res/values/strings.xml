@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Edge Lighting</string>
-    <string name="app_description">Edge Lighting enhances your Android notification experience with beautiful, customizable lighting effects around your screen edges. This productivity app improves notification visibility and adds visual appeal without compromising privacy or performance. All processing happens locally on your device - no data is collected, stored, or transmitted to external servers.</string>
+    <string name="app_description">Edge Lighting enhances your Android notification experience with beautiful, customizable lighting effects around your screen edges. This productivity app improves notification visibility and adds visual appeal without compromising privacy or performance. Notifications are handled on your device only. The app shows ads from Google AdMob.</string>
     <string name="permission_notification_title">Notification Access Required</string>
     <string name="permission_notification_message">Edge Lighting uses notification access to know when a notification arrives, so it can light up your screen edges. It only looks at which app sent the notification and its colour or icon, to pick the light colour. It never reads, stores or sends the title or text of your notifications, and nothing leaves your phone.\n\nOn the next screen, turn on Edge Lighting.</string>
     <string name="permission_overlay_title">Display Over Other Apps Permission</string>
@@ -16,4 +16,5 @@
     <string name="permissions_needed">Allow notification access and display over other apps first</string>
     <string name="open_settings">Open settings</string>
     <string name="not_now">Not now</string>
+    <string name="ad_privacy_choices">Ad privacy choices</string>
 </resources>

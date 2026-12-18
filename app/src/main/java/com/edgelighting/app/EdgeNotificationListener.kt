@@ -60,10 +60,19 @@ class EdgeNotificationListener : NotificationListenerService() {
         
         // If still no color, use package-specific default colors
         if (color == Notification.COLOR_DEFAULT) {
-            color = getDefaultColorForPackage(packageName)
+            color = ColorUtils.getPackageColor(packageName)
         }
-        
-        return color
+
+        return visibleOnScreen(color)
+    }
+
+    /** A black or almost black light can't be seen, so very dark colours become a soft white. */
+    private fun visibleOnScreen(color: Int): Int {
+        val hsv = FloatArray(3)
+        android.graphics.Color.colorToHSV(color, hsv)
+        if (hsv[2] < 0.3f) return 0xFFE8EAF6.toInt()
+        if (hsv[2] < 0.6f) hsv[2] = 0.6f
+        return android.graphics.Color.HSVToColor(255, hsv)
     }
 
     private fun extractColorFromIcon(notification: Notification): Int {
@@ -73,7 +82,14 @@ class EdgeNotificationListener : NotificationListenerService() {
             if (largeIcon != null) {
                 val drawable = largeIcon.loadDrawable(this)
                 if (drawable is BitmapDrawable) {
-                    val bitmap = drawable.bitmap
+                    var bitmap = drawable.bitmap ?: return Notification.COLOR_DEFAULT
+                    // Palette can't read the pixels of a hardware bitmap, so copy it first.
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                        bitmap.config == Bitmap.Config.HARDWARE
+                    ) {
+                        bitmap = bitmap.copy(Bitmap.Config.ARGB_8888, false)
+                            ?: return Notification.COLOR_DEFAULT
+                    }
                     return extractDominantColor(bitmap)
                 }
             }
@@ -93,27 +109,6 @@ class EdgeNotificationListener : NotificationListenerService() {
         } catch (e: Exception) {
             Log.w(TAG, "Failed to generate palette", e)
             Notification.COLOR_DEFAULT
-        }
-    }
-
-    private fun getDefaultColorForPackage(packageName: String): Int {
-        return when {
-            packageName.contains("whatsapp") -> 0xFF25D366.toInt()
-            packageName.contains("telegram") -> 0xFF0088CC.toInt()
-            packageName.contains("facebook") -> 0xFF1877F2.toInt()
-            packageName.contains("instagram") -> 0xFFE4405F.toInt()
-            packageName.contains("twitter") -> 0xFF1DA1F2.toInt()
-            packageName.contains("gmail") -> 0xFFEA4335.toInt()
-            packageName.contains("outlook") -> 0xFF0078D4.toInt()
-            packageName.contains("youtube") -> 0xFFFF0000.toInt()
-            packageName.contains("spotify") -> 0xFF1DB954.toInt()
-            packageName.contains("discord") -> 0xFF5865F2.toInt()
-            packageName.contains("snapchat") -> 0xFFFFFC00.toInt()
-            packageName.contains("tiktok") -> 0xFF000000.toInt()
-            packageName.contains("linkedin") -> 0xFF0A66C2.toInt()
-            packageName.contains("phone") || packageName.contains("dialer") -> 0xFF4CAF50.toInt()
-            packageName.contains("sms") || packageName.contains("message") -> 0xFF2196F3.toInt()
-            else -> 0xFF6200EE.toInt() // Default purple
         }
     }
 

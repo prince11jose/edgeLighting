@@ -7,12 +7,17 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.View
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.switchmaterial.SwitchMaterial
 
@@ -29,6 +34,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnTestBlue: Button
     private lateinit var btnTestGreen: Button
     private lateinit var btnTestRed: Button
+    private lateinit var btnAdPrivacy: Button
+    private lateinit var adContainer: FrameLayout
+    private var adView: AdView? = null
 
     // Set while the switch is changed from code, so the listener doesn't act on it.
     private var updatingSwitch = false
@@ -48,6 +56,8 @@ class MainActivity : AppCompatActivity() {
         btnTestBlue = findViewById(R.id.btnTestBlue)
         btnTestGreen = findViewById(R.id.btnTestGreen)
         btnTestRed = findViewById(R.id.btnTestRed)
+        btnAdPrivacy = findViewById(R.id.btnAdPrivacy)
+        adContainer = findViewById(R.id.adContainer)
 
         btnStartService.setOnClickListener { setEnabled(true) }
         btnStopService.setOnClickListener { setEnabled(false) }
@@ -58,6 +68,35 @@ class MainActivity : AppCompatActivity() {
         btnTestRed.setOnClickListener { test(Color.RED) }
         switchEnabled.setOnCheckedChangeListener { _, isChecked ->
             if (!updatingSwitch) setEnabled(isChecked)
+        }
+        btnAdPrivacy.setOnClickListener { AdConsent.showPrivacyOptions(this) }
+
+        AdConsent.gather(this)
+        AdConsent.whenReady { if (!isDestroyed) showBanner() }
+    }
+
+    override fun onDestroy() {
+        adView?.destroy()
+        adView = null
+        super.onDestroy()
+    }
+
+    /** A Google AdMob banner as wide as the screen, below everything else. */
+    private fun showBanner() {
+        if (adView != null) return
+        adContainer.post {
+            val density = resources.displayMetrics.density
+            val widthDp = (adContainer.width / density).toInt().takeIf { it > 0 }
+                ?: (resources.displayMetrics.widthPixels / density).toInt()
+            val ad = AdView(this).apply {
+                adUnitId = BuildConfig.ADMOB_BANNER_ID
+                setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(this@MainActivity, widthDp))
+            }
+            adContainer.addView(ad)
+            ad.loadAd(AdRequest.Builder().build())
+            adView = ad
+            btnAdPrivacy.visibility =
+                if (AdConsent.privacyOptionsRequired(this)) View.VISIBLE else View.GONE
         }
     }
 

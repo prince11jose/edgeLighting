@@ -46,6 +46,16 @@ class EdgeLightingView @JvmOverloads constructor(
         setLayerType(LAYER_TYPE_HARDWARE, null)
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        // Follow the screen's own rounded corners where Android reports them (Android 12+).
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            val corner = rootWindowInsets?.getRoundedCorner(android.view.RoundedCorner.POSITION_TOP_LEFT)
+            if (corner != null && corner.radius > 0) cornerRadius = corner.radius.toFloat()
+        }
+        measuredFor = RectF()
+    }
+
     fun startEdgeLighting(color: Int, duration: Long = animationDuration) {
         if (isAnimating) {
             stopEdgeLighting()
@@ -141,6 +151,11 @@ class EdgeLightingView @JvmOverloads constructor(
         return intArrayOf(transparent, semiTransparent, fullColor, semiTransparent)
     }
 
+    private val basePath = Path()
+    private val segmentPath = Path()
+    private val pathMeasure = PathMeasure()
+    private var measuredFor = RectF()
+
     private fun drawEdgeSegments(
         canvas: Canvas,
         rect: RectF,
@@ -150,13 +165,13 @@ class EdgeLightingView @JvmOverloads constructor(
         lightEnd: Float,
         perimeter: Float
     ) {
-        val path = Path()
-        
-        // Create rounded rectangle path
-        path.addRoundRect(rect, cornerRadius, cornerRadius, Path.Direction.CW)
-        
-        // Use PathMeasure to draw gradient along the path
-        val pathMeasure = PathMeasure(path, false)
+        // Build the rounded outline once per size, not on every frame
+        if (rect != measuredFor) {
+            basePath.reset()
+            basePath.addRoundRect(rect, cornerRadius, cornerRadius, Path.Direction.CW)
+            pathMeasure.setPath(basePath, false)
+            measuredFor = RectF(rect)
+        }
         val pathLength = pathMeasure.length
         
         // Draw the light effect
@@ -175,7 +190,7 @@ class EdgeLightingView @JvmOverloads constructor(
             val alpha = calculateSegmentAlpha(perimeterStart, perimeterEnd, lightStart, lightEnd, perimeter)
             
             if (alpha > 0) {
-                val segmentPath = Path()
+                segmentPath.rewind()
                 pathMeasure.getSegment(segmentStart, segmentEnd, segmentPath, true)
                 
                 paint.color = Color.argb(
@@ -234,6 +249,7 @@ class EdgeLightingView @JvmOverloads constructor(
 
     fun setCornerRadius(radius: Float) {
         cornerRadius = radius
+        measuredFor = RectF()
         invalidate()
     }
 

@@ -13,16 +13,28 @@ def uploadKeystorePath = System.getenv('UPLOAD_KEYSTORE_PATH')
 def useUploadKey = System.getenv('SIGN_WITH_UPLOAD_KEY') == '1' &&
         uploadKeystorePath != null && file(uploadKeystorePath).exists()
 
+// Google AdMob IDs. Until Edge Lighting has its own AdMob app and banner unit, every build uses
+// Google's sample test IDs. Once the real IDs are filled in here, only the Google Play bundle,
+// signed with the upload key, shows live ads; APKs installed by hand keep showing test ads, so
+// testing on your own phone never counts as clicks on your own ads.
+def liveAdmobAppId = ''
+def liveBannerId = ''
+def testAdmobAppId = 'ca-app-pub-3940256099942544~3347511713'
+def testBannerId = 'ca-app-pub-3940256099942544/9214589741'
+def liveAds = useUploadKey && liveAdmobAppId && liveBannerId
+
 android {
     namespace 'com.edgelighting.app'
     compileSdk 36
 
     defaultConfig {
         applicationId 'com.edgelighting.app'
-        minSdk 21
+        minSdk 23
         targetSdk 36
         versionCode buildNumber
         versionName "1.1.$buildNumber"
+        manifestPlaceholders = [admobAppId: liveAds ? liveAdmobAppId : testAdmobAppId]
+        buildConfigField 'String', 'ADMOB_BANNER_ID', "\"${liveAds ? liveBannerId : testBannerId}\""
     }
 
     signingConfigs {
@@ -55,6 +67,7 @@ android {
 
     buildFeatures {
         viewBinding true
+        buildConfig true
     }
 }
 
@@ -70,6 +83,13 @@ dependencies {
     implementation 'com.google.android.material:material:1.12.0'
     implementation 'androidx.constraintlayout:constraintlayout:2.2.0'
     implementation 'androidx.palette:palette-ktx:1.0.0'
+
+    // Google AdMob: the banner at the bottom of the screen
+    implementation 'com.google.android.gms:play-services-ads:25.5.0'
+    // Meta Audience Network ads, bidding for the same banner through AdMob mediation
+    implementation 'com.google.ads.mediation:facebook:6.22.1.0'
+    // Google's consent message (GDPR and US state privacy laws)
+    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
 
     testImplementation 'junit:junit:4.13.2'
 }
