@@ -29,7 +29,7 @@ android {
 
     defaultConfig {
         applicationId 'com.edgelighting.app'
-        minSdk 23
+        minSdk 24
         targetSdk 36
         versionCode buildNumber
         versionName "1.1.$buildNumber"
